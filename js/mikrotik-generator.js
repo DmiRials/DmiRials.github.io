@@ -5,6 +5,104 @@ const filterSettings = document.getElementById("dnsFilterSettings");
 const hairpinToggleEl = document.getElementById("hairpinToggle");
 const hairpinLanGroup = document.getElementById("hairpinLanGroup");
 const loadExampleBtn = document.getElementById("loadExampleBtn");
+const dualWanDnsToggle = document.getElementById("dualWanDnsRedirect");
+
+function validInterfaceName(value) {
+    return /^[A-Za-z0-9_.-]{1,32}$/.test(value);
+}
+
+function generateDualWanCommands(config) {
+    const { wan1, wan2, probes, wanList, dnsServers, redirect, routerIp, subnet } = config;
+    const lines = [
+        "# RouterOS 7 dual-WAN recursive failover",
+        "# Based on failover-wan-routeros7.md and dns-routeros.md",
+        "# Review existing interface lists, NAT, DNS and routes before importing.",
+        "",
+        "/interface/list",
+        `:if ([:len [find where name="${wanList}"]] = 0) do={ add name="${wanList}" }`,
+        "/interface/list/member",
+        `:if ([:len [find where list="${wanList}" and interface="${wan1}"]] = 0) do={ add list="${wanList}" interface="${wan1}" }`,
+        `:if ([:len [find where list="${wanList}" and interface="${wan2}"]] = 0) do={ add list="${wanList}" interface="${wan2}" }`,
+        "",
+        "/ip/route",
+        `add dst-address=${probes[0]}/32 gateway=${wan1} scope=10 comment="Probe ISP1 1"`,
+        `add dst-address=${probes[1]}/32 gateway=${wan1} scope=10 comment="Probe ISP1 2"`,
+        `add dst-address=${probes[2]}/32 gateway=${wan2} scope=10 comment="Probe ISP2 1"`,
+        `add dst-address=${probes[3]}/32 gateway=${wan2} scope=10 comment="Probe ISP2 2"`,
+        `add dst-address=0.0.0.0/0 gateway=${probes[0]} distance=1 target-scope=11 check-gateway=ping comment="Primary ISP1 checked 1"`,
+        `add dst-address=0.0.0.0/0 gateway=${probes[1]} distance=1 target-scope=11 check-gateway=ping comment="Primary ISP1 checked 2"`,
+        `add dst-address=0.0.0.0/0 gateway=${probes[2]} distance=2 target-scope=11 check-gateway=ping comment="Backup ISP2 checked 1"`,
+        `add dst-address=0.0.0.0/0 gateway=${probes[3]} distance=2 target-scope=11 check-gateway=ping comment="Backup ISP2 checked 2"`,
+        "",
+        "/ip/firewall/nat",
+        `add chain=srcnat out-interface-list=${wanList} action=masquerade comment="LAN to both WAN"`,
+        "",
+        "/ip/dns",
+        `set allow-remote-requests=yes servers=${dnsServers.join(",")} cache-max-ttl=1d`,
+        "/ip/dns/cache/reset"
+    ];
+    if (redirect) {
+        lines.push(
+            "",
+            "/ip/firewall/nat",
+            `add chain=dstnat in-interface-list=!${wanList} src-address=${subnet} protocol=udp dst-port=53 action=redirect to-ports=53 comment="Redirect DNS UDP to router"`,
+            `add chain=dstnat in-interface-list=!${wanList} src-address=${subnet} protocol=tcp dst-port=53 action=redirect to-ports=53 comment="Redirect DNS TCP to router"`,
+            ""
+        );
+    }
+    if (redirect) {
+        lines.push(
+            "",
+            "/ip/firewall/filter",
+            `add chain=input in-interface-list=${wanList} protocol=udp dst-port=53 action=drop comment="Block WAN DNS UDP"`,
+            `add chain=input in-interface-list=${wanList} protocol=tcp dst-port=53 action=drop comment="Block WAN DNS TCP"`
+        );
+    }
+    lines.push("", "/ip/route/print detail where dst-address=0.0.0.0/0", "/ip/firewall/nat/print detail", "/ip/dns/print");
+    return lines.join("\n");
+}
+
+function validNetwork(value) {
+    const parts = value.split("/");
+    return parts.length === 2 && validateIp(parts[0]) && /^([0-9]|[12][0-9]|3[0-2])$/.test(parts[1]);
+}
+
+if (dualWanDnsToggle) {
+    dualWanDnsToggle.addEventListener("change", () => {
+        document.getElementById("dualWanDnsFields").style.display = dualWanDnsToggle.checked ? "grid" : "none";
+    });
+}
+
+document.getElementById("dualWanForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const wan1 = document.getElementById("wan1Name").value.trim();
+    const wan2 = document.getElementById("wan2Name").value.trim();
+    const wanList = document.getElementById("wanListName").value.trim();
+    const probes = ["wan1Probe1", "wan1Probe2", "wan2Probe1", "wan2Probe2"].map((id) => document.getElementById(id).value.trim());
+    const dnsServers = document.getElementById("dualWanDnsServers").value.split(",").map((ip) => ip.trim()).filter(Boolean);
+    const routerIp = document.getElementById("dualWanRouterIp").value.trim();
+    const subnet = document.getElementById("dualWanSubnet").value.trim();
+    if (![wan1, wan2, wanList].every(validInterfaceName) || wan1 === wan2) return alert("Укажите разные корректные имена WAN-интерфейсов и список WAN.");
+    if (probes.some((ip) => !validateIp(ip)) || new Set(probes).size !== probes.length) return alert("Проверьте проверочные IP: нужны четыре корректных и уникальных адреса.");
+    if (!dnsServers.length || dnsServers.some((ip) => !validateIp(ip))) return alert("Проверьте список DNS-серверов (IPv4 через запятую).");
+    if (dualWanDnsToggle.checked && (!validateIp(routerIp) || !validNetwork(subnet))) return alert("Проверьте LAN IP роутера и подсеть.");
+    const commands = generateDualWanCommands({ wan1, wan2, wanList, probes, dnsServers, redirect: dualWanDnsToggle.checked, routerIp, subnet });
+    displayOutput("dualwan", commands);
+});
+
+document.getElementById("dualwanCopyBtn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(document.getElementById("dualwanCommandOutput").textContent);
+});
+
+document.getElementById("dualwanDownloadBtn").addEventListener("click", () => {
+    const blob = new Blob([document.getElementById("dualwanCommandOutput").textContent], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "mikrotik-dual-wan.rsc";
+    anchor.click();
+    URL.revokeObjectURL(url);
+});
 
 const examples = {
     nat: {
@@ -246,7 +344,8 @@ function validateIpNetwork(network) {
 }
 
 function validatePort(port) {
-    const number = Number.parseInt(port, 10);
+    if (!/^\d{1,5}$/.test(port)) return false;
+    const number = Number(port);
     return number >= 1 && number <= 65535;
 }
 
@@ -362,6 +461,20 @@ function refreshVisibleOutputs() {
     const natOutput = document.getElementById("natOutput");
     const dnsOutput = document.getElementById("dnsOutput");
     const portOutput = document.getElementById("portforwardOutput");
+    const dualWanOutput = document.getElementById("dualwanOutput");
+
+    if (dualWanOutput && dualWanOutput.style.display !== "none") {
+        const wan1 = document.getElementById("wan1Name").value.trim();
+        const wan2 = document.getElementById("wan2Name").value.trim();
+        const wanList = document.getElementById("wanListName").value.trim();
+        const probes = ["wan1Probe1", "wan1Probe2", "wan2Probe1", "wan2Probe2"].map((id) => document.getElementById(id).value.trim());
+        const dnsServers = document.getElementById("dualWanDnsServers").value.split(",").map((ip) => ip.trim()).filter(Boolean);
+        const routerIp = document.getElementById("dualWanRouterIp").value.trim();
+        const subnet = document.getElementById("dualWanSubnet").value.trim();
+        if ([wan1, wan2, wanList].every(validInterfaceName) && wan1 !== wan2 && probes.every(validateIp) && new Set(probes).size === probes.length && dnsServers.length && dnsServers.every(validateIp) && (!dualWanDnsToggle.checked || (validateIp(routerIp) && validNetwork(subnet)))) {
+            displayOutput("dualwan", generateDualWanCommands({ wan1, wan2, wanList, probes, dnsServers, redirect: dualWanDnsToggle.checked, routerIp, subnet }));
+        }
+    }
 
     if (natOutput.style.display !== "none") {
         const localNetwork = document.getElementById("localNetwork").value.trim();

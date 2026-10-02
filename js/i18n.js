@@ -4,6 +4,7 @@ const siteI18n = (() => {
             common: {
                 navigationLabel: "Основная навигация",
                 languageSwitcherLabel: "Переключение языка",
+                menuOpen: "Открыть навигацию",
                 nav: {
                     home: "Главная",
                     expertise: "Экспертиза",
@@ -31,6 +32,7 @@ const siteI18n = (() => {
                     description: "Персональный сайт Dmitriy: инфраструктура, автоматизация, MikroTik, Linux и практичные сетевые инструменты."
                 },
                 hero: {
+                    availability: "Инфраструктура, которая просто работает",
                     kicker: "Инфраструктура • Linux • Сети • Автоматизация",
                     title: "Собираю и автоматизирую инфраструктуру без лишней сложности",
                     lead: "Я системный администратор и инфраструктурный инженер. Работаю с Linux, сетями, мониторингом и MikroTik. Этот сайт использую как портфолио и площадку для практичных инструментов.",
@@ -252,6 +254,7 @@ const siteI18n = (() => {
             common: {
                 navigationLabel: "Main navigation",
                 languageSwitcherLabel: "Language switcher",
+                menuOpen: "Open navigation",
                 nav: {
                     home: "Home",
                     expertise: "Expertise",
@@ -279,6 +282,7 @@ const siteI18n = (() => {
                     description: "Personal site of Dmitriy: infrastructure, automation, MikroTik, Linux, and practical network tools."
                 },
                 hero: {
+                    availability: "Infrastructure that just works",
                     kicker: "Infrastructure • Linux • Networking • Automation",
                     title: "I build and automate infrastructure without unnecessary complexity",
                     lead: "I am a systems administrator and infrastructure engineer. I work with Linux, networking, monitoring, and MikroTik. This site is my portfolio and a place for practical tools.",

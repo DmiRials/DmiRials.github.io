@@ -35,14 +35,16 @@
                 <div class="brand">DmiRials</div>
             </a>
 
-            <nav class="site-nav" aria-label="Основная навигация" data-i18n-aria-label="common.navigationLabel">
+            <nav class="site-nav" id="siteNavigation" aria-label="Основная навигация" data-i18n-aria-label="common.navigationLabel">
                 <a href="#hero" data-i18n="common.nav.home">Главная</a>
                 <a href="#expertise" data-i18n="common.nav.expertise">Экспертиза</a>
                 <a href="#projects" data-i18n="common.nav.projects">Проекты</a>
                 <a href="#tools" data-i18n="common.nav.tools">Инструменты</a>
+                <a href="oncehuman/discord_export_relative_paths.html">Once Human</a>
             </nav>
 
             <div class="nav-actions">
+                <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="siteNavigation" aria-label="Открыть меню" data-i18n-aria-label="common.menuOpen">Меню</button>
                 <div class="language-switcher" role="group" aria-label="Переключение языка" data-i18n-aria-label="common.languageSwitcherLabel">
                     <button type="button" class="lang-btn" data-lang="ru" aria-pressed="true">RU</button>
                     <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
@@ -54,6 +56,7 @@
 
     <header id="hero" class="hero-header hero-grid">
         <section class="hero-copy">
+            <div class="availability"><span class="availability-dot"></span><span data-i18n="home.hero.availability">Инфраструктура, которая просто работает</span></div>
             <p class="hero-kicker" data-i18n="home.hero.kicker">Infrastructure • Linux • Networking • Automation</p>
             <h1 data-i18n="home.hero.title">Собираю и автоматизирую инфраструктуру без лишней магии</h1>
             <p class="hero-lead" data-i18n="home.hero.lead">
@@ -65,9 +68,13 @@
                 <a class="main-btn" href="mikrotik.html" data-i18n="home.hero.primaryAction">Открыть MikroTik Tool</a>
                 <a class="ghost-btn" href="#projects" data-i18n="home.hero.secondaryAction">Посмотреть проекты</a>
             </div>
+            <div class="hero-proof" aria-label="Ключевые направления">
+                <span>Linux</span><span>MikroTik</span><span>Automation</span><span>Monitoring</span>
+            </div>
         </section>
 
         <aside class="hero-panel terminal-panel" aria-label="Краткий профиль" data-i18n-aria-label="home.terminal.panelLabel">
+            <div class="panel-topline"><span class="panel-label" data-i18n="home.terminal.panelLabel">Краткий профиль</span><span class="panel-status"><i></i> ONLINE</span></div>
             <div class="terminal-line"><span class="prompt">$</span><span data-i18n="home.terminal.whoami">whoami</span></div>
             <div class="terminal-answer" data-i18n="home.terminal.whoamiAnswer">Dmitriy / Sysadmin / Infra Dev</div>
 

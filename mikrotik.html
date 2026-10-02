@@ -35,14 +35,16 @@
                 <div class="brand">DmiRials</div>
             </a>
 
-            <nav class="site-nav" aria-label="Основная навигация" data-i18n-aria-label="common.navigationLabel">
+            <nav class="site-nav" id="siteNavigation" aria-label="Основная навигация" data-i18n-aria-label="common.navigationLabel">
                 <a href="index.html" data-i18n="common.nav.home">Главная</a>
                 <a href="index.html#projects" data-i18n="common.nav.projects">Проекты</a>
                 <a href="index.html#tools" data-i18n="common.nav.tools">Инструменты</a>
+                <a href="oncehuman/discord_export_relative_paths.html">Once Human</a>
                 <a href="#generator" data-i18n="common.nav.generator">Генератор</a>
             </nav>
 
             <div class="nav-actions">
+                <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="siteNavigation" aria-label="Открыть меню" data-i18n-aria-label="common.menuOpen">Меню</button>
                 <div class="language-switcher" role="group" aria-label="Переключение языка" data-i18n-aria-label="common.languageSwitcherLabel">
                     <button type="button" class="lang-btn" data-lang="ru" aria-pressed="true">RU</button>
                     <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
@@ -99,9 +101,46 @@
                 </div>
 
                 <div class="tabs" role="tablist" aria-label="Тип конфигурации" data-i18n-aria-label="mikrotik.generator.tabListLabel">
+                    <button class="tab-btn" data-tab="dualwan" type="button">2 провайдера</button>
                     <button class="tab-btn active" data-tab="nat" type="button" data-i18n="mikrotik.tabs.nat">NAT</button>
                     <button class="tab-btn" data-tab="dns" type="button" data-i18n="mikrotik.tabs.dns">DNS</button>
                     <button class="tab-btn" data-tab="portforward" type="button" data-i18n="mikrotik.tabs.portForward">Port Forward</button>
+                </div>
+
+                <div id="dualwan" class="tab-content">
+                    <div class="tab-intro">
+                        <h3>Два провайдера: основной + резервный</h3>
+                        <p>Собирает RouterOS 7 recursive failover с двумя проверочными адресами на WAN, общий NAT, DNS кэш и правила защиты/перенаправления DNS. Настройки из ваших файлов подставлены как редактируемые примеры.</p>
+                    </div>
+                    <form id="dualWanForm" class="nat-form">
+                        <div class="form-row two-columns">
+                            <div class="form-group"><label for="wan1Name">Имя интерфейса основного WAN</label><input id="wan1Name" value="ISP1" required></div>
+                            <div class="form-group"><label for="wan2Name">Имя интерфейса резервного WAN</label><input id="wan2Name" value="ISP2" required></div>
+                        </div>
+                        <div class="form-row two-columns">
+                            <div class="form-group"><label for="wan1Probe1">ISP1: проверочный IP 1</label><input id="wan1Probe1" value="77.88.8.8" required></div>
+                            <div class="form-group"><label for="wan1Probe2">ISP1: проверочный IP 2</label><input id="wan1Probe2" value="1.1.1.1" required></div>
+                        </div>
+                        <div class="form-row two-columns">
+                            <div class="form-group"><label for="wan2Probe1">ISP2: проверочный IP 1</label><input id="wan2Probe1" value="77.88.8.1" required></div>
+                            <div class="form-group"><label for="wan2Probe2">ISP2: проверочный IP 2</label><input id="wan2Probe2" value="8.8.8.8" required></div>
+                        </div>
+                        <div class="form-group"><label for="wanListName">Список интерфейсов WAN</label><input id="wanListName" value="WAN" required><small>Оба интерфейса должны быть добавлены в этот список. Генератор создаёт список, если его ещё нет.</small></div>
+                        <div class="form-group checkbox-row"><label><input type="checkbox" id="dualWanDnsRedirect" checked><span>Перенаправлять DNS клиентов на MikroTik и блокировать DNS с WAN</span></label></div>
+                        <div class="form-row two-columns" id="dualWanDnsFields">
+                            <div class="form-group"><label for="dualWanRouterIp">LAN IP роутера для DNS</label><input id="dualWanRouterIp" value="192.168.88.1"></div>
+                            <div class="form-group"><label for="dualWanSubnet">Локальная подсеть</label><input id="dualWanSubnet" value="192.168.88.0/24"></div>
+                        </div>
+                        <div class="form-group"><label for="dualWanDnsServers">Внешние DNS-серверы</label><input id="dualWanDnsServers" value="1.1.1.1,8.8.8.8,77.88.8.8"><small>Указанные в dns-routeros.md адреса.</small></div>
+                        <button type="submit" class="generate-btn">Сгенерировать конфигурацию двух WAN</button>
+                    </form>
+                    <div id="dualwanOutput" class="output-container" style="display:none">
+                        <h3>Сгенерированные команды</h3>
+                        <p class="info-text">Шлюзы для PPPoE или Ethernet со статическим шлюзом. Для Ethernet WAN с меняющимся DHCP-шлюзом нужны lease scripts из инструкции. Перед применением сохраните backup, проверьте, что IP для проверки отвечают на ping через назначенный WAN, и изучите существующие маршруты/NAT/DNS: команды добавляют записи, но не отключают старые default routes и не проверяют дубликаты.</p>
+                        <div class="command-box"><pre id="dualwanCommandOutput"></pre></div>
+                        <button id="dualwanCopyBtn" class="copy-btn" type="button" data-i18n="common.buttons.copy">Копировать в буфер</button>
+                        <button id="dualwanDownloadBtn" class="ghost-btn small-btn" type="button">Скачать .rsc</button>
+                    </div>
                 </div>
 
                 <div id="nat" class="tab-content active">
